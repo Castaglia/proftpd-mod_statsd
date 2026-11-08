@@ -31,6 +31,7 @@ jobs:
           - almalinux:8
           - alpine:3.18
           - ubuntu:22.04
+          - ubuntu:26.04
 
     container: ${{ matrix.container }}
 
@@ -85,12 +86,37 @@ jobs:
           clang --version
           gcc --version
 
-      - name: Install Ubuntu packages
+      - name: Install Ubuntu 22.04 packages
         if: ${{ matrix.container == 'ubuntu:22.04' }}
+        env:
+          DEBIAN_FRONTEND: noninteractive
+          TZ: UTC
         run: |
           apt-get update -qq
           # for builds
           apt-get install -y --no-install-recommends build-essential clang gcc make
+          # for unit tests
+          apt-get install -y --no-install-recommends check libsubunit-dev
+
+          # for integration/regression test
+          # for test code coverage
+          apt-get install -y --no-install-recommends lcov ruby
+          gem install coveralls-lcov
+          # for HTML validation
+          apt-get install -y --no-install-recommends tidy
+          # for debugging
+          clang --version
+          gcc --version
+
+      - name: Install Ubuntu 26.04 packages
+        if: ${{ matrix.container == 'ubuntu:26.04' }}
+        env:
+          DEBIAN_FRONTEND: noninteractive
+          TZ: UTC
+        run: |
+          apt-get update -qq
+          # for builds
+          apt-get install -y --no-install-recommends build-essential clang gcc libclang-rt-dev libcrypt-dev make
           # for unit tests
           apt-get install -y --no-install-recommends check libsubunit-dev
 
@@ -172,7 +198,7 @@ jobs:
           CC: ${{ matrix.compiler }}
           CFLAGS: -fsanitize=address,undefined
           LDFLAGS: -fsanitize=address,undefined
-        if: ${{ matrix.compiler == 'clang' && matrix.container == 'ubuntu:22.04' }}
+        if: ${{ matrix.compiler == 'clang' && matrix.container == 'ubuntu:26.04' }}
         run: |
           cd proftpd
           make clean
